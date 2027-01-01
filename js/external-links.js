@@ -48,8 +48,8 @@
       },
       {
         id: 'scholar',
-        name: 'Google Scholar',
-        shortNote: '全球',
+        name: '谷歌学术',
+        shortNote: 'Google Scholar 全球检索',
         langType: 'en',
         url: primaryEn
           ? 'https://scholar.google.com/scholar?q=' + encodeURIComponent(primaryEn)
@@ -57,8 +57,8 @@
       },
       {
         id: 'sciencedirect',
-        name: 'ScienceDirect',
-        shortNote: '爱思唯尔',
+        name: '爱思唯尔 (ScienceDirect)',
+        shortNote: '国际期刊全文库',
         langType: 'en',
         url: primaryEn
           ? 'https://www.sciencedirect.com/search?qs=' + encodeURIComponent(primaryEn)
@@ -66,8 +66,8 @@
       },
       {
         id: 'pubmed',
-        name: 'PubMed 官网',
-        shortNote: '生医/农科',
+        name: 'PubMed 生物医学库',
+        shortNote: '医学/生命/农科',
         langType: 'en',
         url: primaryEn
           ? 'https://pubmed.ncbi.nlm.nih.gov/?term=' + encodeURIComponent(primaryEn)
@@ -75,8 +75,8 @@
       },
       {
         id: 'nature',
-        name: 'Nature 官网',
-        shortNote: '顶刊直达',
+        name: '《自然》官网',
+        shortNote: 'Nature 顶刊直达',
         langType: 'en',
         url: primaryEn
           ? 'https://www.nature.com/search?q=' + encodeURIComponent(primaryEn)
@@ -84,8 +84,8 @@
       },
       {
         id: 'lancet',
-        name: 'The Lancet 柳叶刀',
-        shortNote: '医学顶刊',
+        name: '《柳叶刀》官网',
+        shortNote: 'The Lancet 医学顶刊',
         langType: 'en',
         url: primaryEn
           ? 'https://www.thelancet.com/action/doSearch?text1=' + encodeURIComponent(primaryEn)
@@ -93,8 +93,8 @@
       },
       {
         id: 'wos',
-        name: 'Web of Science',
-        shortNote: '需校园网',
+        name: 'Web of Science（需校园网）',
+        shortNote: 'SCI 检索库',
         langType: 'en',
         url: 'https://www.webofscience.com/wos/woscc/basic-search'
       }

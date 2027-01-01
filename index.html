@@ -20,7 +20,7 @@
         </div>
         <div class="brand-text">
           <h1>学术文献速查</h1>
-          <p class="brand-sub">毕业论文 · 顶刊与跨学科检索助手</p>
+          <p class="brand-sub">全中文导读 · 毕业论文与顶刊检索助手</p>
         </div>
       </div>
 
@@ -59,7 +59,7 @@
               type="text"
               id="searchInput"
               class="search-input"
-              placeholder="输入中英文关键词，例如：肉兔 热应激、肠道菌群 免疫、抗衰老 长寿 机制、gut microbiota lancet"
+              placeholder="输入你想查的中文关键词，例如：肉兔 热应激、肠道菌群 免疫、抗衰老 长寿、运动 肌肉生长"
               aria-label="文献关键词"
             >
             <button type="button" id="clearSearchBtn" class="icon-btn hidden" title="清空关键词" aria-label="清空关键词">&times;</button>
@@ -94,33 +94,34 @@
         <div id="bilingualBar" class="bilingual-bar hidden">
           <div class="bilingual-top">
             <div class="bilingual-title">
-              <strong>中英文关键词联动</strong>
+              <strong>中英文检索联动</strong>
               <span class="muted-small" id="bilingualStatus"></span>
             </div>
             <div class="segmented" id="searchModeGroup" role="group" aria-label="检索语言模式">
               <button type="button" class="seg-btn active" data-mode="bilingual">中英双语联搜</button>
               <button type="button" class="seg-btn" data-mode="raw">仅搜原词</button>
-              <button type="button" class="seg-btn" data-mode="en">仅搜英文 SCI</button>
+              <button type="button" class="seg-btn" data-mode="en">仅搜国际英文论文</button>
             </div>
           </div>
 
           <div id="matchedTermsRow" class="matched-terms hidden"></div>
 
           <div class="en-query-row">
-            <label for="enQueryInput" class="en-label">英文检索词：</label>
-            <input type="text" id="enQueryInput" class="en-input" placeholder="自动生成的英文检索词，可手动微调后重新检索">
-            <button type="button" class="btn btn-outline btn-sm" id="rerunWithEnBtn">按此词重搜</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="copyEnQueryBtn">复制英文检索式</button>
+            <label for="enQueryInput" class="en-label">对应英文词：</label>
+            <input type="text" id="enQueryInput" class="en-input" placeholder="已自动生成国际学术英文词，也可以手动修改后重搜">
+            <button type="button" class="btn btn-outline btn-sm" id="rerunWithEnBtn">按修改词重搜</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="copyEnQueryBtn">复制英文检索式（去外文库粘贴用）</button>
           </div>
 
           <div class="qualifier-row">
             <span class="row-label">快捷限定词：</span>
             <div class="chips-wrap" id="qualifierChips">
-              <button type="button" class="chip chip-sm" data-qualifier="review">+ review</button>
-              <button type="button" class="chip chip-sm" data-qualifier="gut microbiota">+ gut microbiota</button>
-              <button type="button" class="chip chip-sm" data-qualifier="growth performance">+ growth performance</button>
-              <button type="button" class="chip chip-sm" data-qualifier="oxidative stress">+ oxidative stress</button>
-              <button type="button" class="chip chip-sm" data-qualifier="meta-analysis">+ meta-analysis</button>
+              <button type="button" class="chip chip-sm" data-qualifier="review">+ 综述文章</button>
+              <button type="button" class="chip chip-sm" data-qualifier="gut microbiota">+ 肠道菌群</button>
+              <button type="button" class="chip chip-sm" data-qualifier="growth performance">+ 生长性能</button>
+              <button type="button" class="chip chip-sm" data-qualifier="oxidative stress">+ 氧化应激</button>
+              <button type="button" class="chip chip-sm" data-qualifier="meta-analysis">+ 荟萃分析</button>
+              <button type="button" class="chip chip-sm" data-qualifier="clinical trial">+ 临床试验</button>
             </div>
           </div>
         </div>
@@ -136,19 +137,19 @@
       <div class="filter-bar card">
         <div class="filter-group">
           <span class="filter-label">数据源：</span>
-          <label class="source-pill" data-source="openalex">
+          <label class="source-pill" data-source="openalex" title="综合学术开放数据库">
             <input type="checkbox" id="srcOpenAlex" checked>
-            <span>OpenAlex</span>
+            <span>OpenAlex 学术库</span>
             <span class="source-stat" id="statOpenAlex"></span>
           </label>
-          <label class="source-pill" data-source="pubmed">
+          <label class="source-pill" data-source="pubmed" title="生物医学与生命科学权威数据库">
             <input type="checkbox" id="srcPubMed" checked>
-            <span>PubMed</span>
+            <span>PubMed 医学与生命库</span>
             <span class="source-stat" id="statPubMed"></span>
           </label>
-          <label class="source-pill" data-source="crossref">
+          <label class="source-pill" data-source="crossref" title="国际期刊 DOI 索引库">
             <input type="checkbox" id="srcCrossref" checked>
-            <span>Crossref</span>
+            <span>Crossref 期刊库</span>
             <span class="source-stat" id="statCrossref"></span>
           </label>
         </div>
@@ -165,12 +166,12 @@
 
           <select id="journalFilter" class="select-sm" aria-label="期刊筛选">
             <option value="all">全部期刊</option>
-            <option value="top_all">顶刊合集 (CNS/柳叶刀等)</option>
-            <option value="nature">Nature 及子刊</option>
-            <option value="lancet">The Lancet 柳叶刀及子刊</option>
-            <option value="science">Science 及子刊</option>
-            <option value="cell">Cell 及子刊</option>
-            <option value="med4">四大医学顶刊 (Lancet/NEJM/JAMA/BMJ)</option>
+            <option value="top_all">国际顶刊合集（自然/科学/细胞/柳叶刀等）</option>
+            <option value="nature">《自然》Nature 及子刊</option>
+            <option value="lancet">《柳叶刀》Lancet 及子刊</option>
+            <option value="science">《科学》Science 及子刊</option>
+            <option value="cell">《细胞》Cell 及子刊</option>
+            <option value="med4">四大医学顶刊（柳叶刀/新英格兰/JAMA/BMJ）</option>
           </select>
 
           <select id="yearFilter" class="select-sm" aria-label="发表年份筛选">
@@ -193,14 +194,14 @@
             <option value="en">仅英文</option>
           </select>
 
-          <label class="toggle-pill" title="自动将英文文献标题翻译为中文并提炼核心要点，方便一眼看懂">
+          <label class="toggle-pill" title="开启后自动将英文标题与核心要点译为中文，并隐藏冗长英文摘要墙，点击可随时看中英对照">
             <input type="checkbox" id="autoTranslateTitles" checked>
-            <span>标题自动译中</span>
+            <span>全中文看懂模式</span>
           </label>
 
           <label class="toggle-pill">
             <input type="checkbox" id="oaOnly">
-            <span>仅看免费全文 (OA)</span>
+            <span>仅看可免费读全文</span>
           </label>
 
           <select id="sortSelect" class="select-sm" aria-label="排序方式">
@@ -219,16 +220,18 @@
 
       <div id="resultsContainer" class="results-list">
         <div class="welcome-state card">
-          <h2>输入关键词，一次检索全学科文献与 Nature / 柳叶刀等顶刊</h2>
+          <h2>直接输入中文，看懂全球期刊与《自然》《柳叶刀》顶刊</h2>
           <p>
-            已接入 <strong>OpenAlex</strong>、<strong>PubMed</strong>、<strong>Crossref</strong> 三个公开学术接口，默认覆盖全学科，并支持一键筛选 <strong>Nature / The Lancet / Science / Cell / NEJM / JAMA / BMJ</strong> 等国际顶刊，同时内置动物科学中英文专业词库与 <code>GB/T 7714-2015</code> 引用生成。
+            已默认开启<strong>「全中文看懂模式」</strong>：不需要英语基础也能直接搜论文、看中文标题、读一句话核心要点、按需看完整中文摘要或中英对照学习。
           </p>
           <p class="welcome-note">
-            说明：知网（CNKI）、万方、维普等国内商业库不提供公开免费接口，上方已为你准备了<strong>一键带词直达入口</strong>（含 Nature、The Lancet 官网检索），配合校内网/VPN 使用即可。
+            知网、万方、维普等国内商业库不支持公开接口，上方已准备好<strong>带词一键直达链接</strong>（含《自然》《柳叶刀》官网），配合校园网使用即可。
           </p>
           <div class="welcome-tips">
-            <div><strong>纯前端零依赖</strong>：收藏、分组、标签和阅读笔记全部保存在本浏览器本地，可随时导出 JSON 备份或迁移。</div>
-            <div><strong>快捷引用与导出</strong>：支持一键复制 GB/T 7714、APA、BibTeX、RIS，以及导出 Excel（.csv）与黑白可打印 Word（.doc）参考文献表。</div>
+            <div><strong>1. 直接输中文关键词</strong>：系统自动帮你转成专业英文词，同时查中文和国际顶刊论文。</div>
+            <div><strong>2. 卡片一眼看懂讲什么</strong>：自动标出研究类型、对象和一句话中文结论，顶刊自动标金色星标。</div>
+            <div><strong>3. 毕业论文省心导出</strong>：一键复制国标参考文献格式，或收藏写笔记后导出 Excel / Word 表格。</div>
+            <div><strong>4. 数据安全存本机</strong>：收藏和阅读笔记保存在当前浏览器里，可随时导出备份带到其他设备。</div>
           </div>
         </div>
       </div>
@@ -269,8 +272,8 @@
             </div>
             <p class="muted-small">数据保存在当前浏览器本地，换电脑或部署上线前建议导出备份。</p>
             <div class="backup-actions">
-              <button type="button" class="btn btn-outline btn-sm btn-block" id="exportJsonBtn">导出 JSON 备份</button>
-              <button type="button" class="btn btn-ghost btn-sm btn-block" id="importJsonBtn">导入 JSON 备份</button>
+              <button type="button" class="btn btn-outline btn-sm btn-block" id="exportJsonBtn">导出本地备份</button>
+              <button type="button" class="btn btn-ghost btn-sm btn-block" id="importJsonBtn">导入本地备份</button>
               <input type="file" id="importJsonFile" accept="application/json,.json" class="hidden">
             </div>
           </div>
@@ -282,10 +285,10 @@
               <input type="text" id="libSearchInput" class="search-input search-input-sm" placeholder="在已收藏文献的标题、作者、标签或阅读笔记中筛选…">
             </div>
             <div class="lib-export-actions">
-              <button type="button" class="btn btn-primary btn-sm" id="copyBatchGbtBtn">复制国标列表</button>
-              <button type="button" class="btn btn-outline btn-sm" id="exportCsvBtn">导出 Excel (.csv)</button>
-              <button type="button" class="btn btn-outline btn-sm" id="exportWordBtn">导出 Word (.doc)</button>
-              <button type="button" class="btn btn-outline btn-sm" id="exportRisBtn">导出 RIS</button>
+              <button type="button" class="btn btn-primary btn-sm" id="copyBatchGbtBtn">一键复制国标列表</button>
+              <button type="button" class="btn btn-outline btn-sm" id="exportCsvBtn">导出 Excel 表格</button>
+              <button type="button" class="btn btn-outline btn-sm" id="exportWordBtn">导出 Word 参考文献</button>
+              <button type="button" class="btn btn-outline btn-sm" id="exportRisBtn">导出文献软件格式 (.ris)</button>
             </div>
           </div>
 
@@ -307,10 +310,10 @@
       <div class="modal-body">
         <p id="citationPaperTitle" class="citation-paper-title"></p>
         <div class="modal-tabs" id="citationFormatTabs">
-          <button type="button" class="modal-tab active" data-format="gbt">GB/T 7714-2015</button>
-          <button type="button" class="modal-tab" data-format="apa">APA 7th</button>
-          <button type="button" class="modal-tab" data-format="bibtex">BibTeX</button>
-          <button type="button" class="modal-tab" data-format="ris">RIS</button>
+          <button type="button" class="modal-tab active" data-format="gbt">国标 GB/T 7714（毕业论文常用）</button>
+          <button type="button" class="modal-tab" data-format="apa">APA 英文格式</button>
+          <button type="button" class="modal-tab" data-format="bibtex">BibTeX（LaTeX）</button>
+          <button type="button" class="modal-tab" data-format="ris">RIS（EndNote/Zotero）</button>
         </div>
         <textarea id="citationPreview" class="code-preview" readonly rows="7" aria-label="引用格式预览"></textarea>
         <p class="muted-small" id="citationHint">提示：请结合学校教务/研究生院最新毕业论文排版规范微调标点与页码。</p>
@@ -334,15 +337,15 @@
         <div class="modal-tabs" id="settingsTabs">
           <button type="button" class="modal-tab active" data-stab="general">基本设置</button>
           <button type="button" class="modal-tab" data-stab="glossary">自定义中英词库</button>
-          <button type="button" class="modal-tab" data-stab="deploy">免费部署指南</button>
+          <button type="button" class="modal-tab" data-stab="deploy">部署到公网（手机也能打开）</button>
         </div>
 
         <!-- 基本设置 -->
         <div class="settings-pane active" data-spane="general">
           <div class="form-field">
-            <label for="openAlexKeyInput">OpenAlex API Key（可选）</label>
-            <input type="text" id="openAlexKeyInput" class="text-input" placeholder="留空即可直接使用；若校园网/共享 IP 触发限流，可填入免费 Key">
-            <p class="field-help">OpenAlex 免费账号可申请个人 Key（仅保存在本地浏览器，不上传第三方）。</p>
+            <label for="openAlexKeyInput">OpenAlex 免费接口密钥（可选，不填也能用）</label>
+            <input type="text" id="openAlexKeyInput" class="text-input" placeholder="留空即可直接使用；如校园网多人共用导致限流，可填入自己申请的免费密钥">
+            <p class="field-help">密钥只保存在你自己的浏览器本地，不会上传到任何第三方。</p>
           </div>
           <div class="form-field">
             <label for="defaultDisciplineSelect">新打开页面时的默认学科范围</label>
@@ -358,10 +361,10 @@
           <div class="form-field">
             <label for="defaultCitationSelect">默认引用导出格式</label>
             <select id="defaultCitationSelect" class="select-sm">
-              <option value="gbt">GB/T 7714-2015（国标，推荐）</option>
-              <option value="apa">APA 7th</option>
-              <option value="bibtex">BibTeX</option>
-              <option value="ris">RIS</option>
+              <option value="gbt">国标 GB/T 7714（毕业论文推荐）</option>
+              <option value="apa">APA 英文格式</option>
+              <option value="bibtex">BibTeX（LaTeX）</option>
+              <option value="ris">RIS（EndNote/Zotero）</option>
             </select>
           </div>
           <div class="settings-save-row">

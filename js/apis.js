@@ -60,15 +60,71 @@
   function getTopJournalTag(journalName) {
     var name = String(journalName || '').trim().toLowerCase().replace(/^the\s+/, '');
     if (!name) return '';
-    if (name === 'nature' || /^nature\s+/.test(name) || /^nat\.?\s+/.test(name)) return 'Nature 顶刊';
-    if (name === 'lancet' || /^lancet\s+/.test(name)) return '柳叶刀顶刊';
-    if (name === 'science' || /^science\s+(advances|translational medicine|immunology|signaling)/.test(name) || /^sci\.?\s+(adv|transl)/.test(name)) return 'Science 顶刊';
-    if (name === 'cell' || /^cell\s+(metabolism|host\s*&?\s*microbe|stem cell|reports|systems|genomics)/.test(name)) return 'Cell 顶刊';
-    if (name.indexOf('new england journal of medicine') !== -1 || name === 'n engl j med' || name === 'nejm') return 'NEJM 顶刊';
+    if (name === 'nature' || /^nature\s+/.test(name) || /^nat\.?\s+/.test(name)) return '《自然》顶刊';
+    if (name === 'lancet' || /^lancet\s+/.test(name)) return '《柳叶刀》顶刊';
+    if (name === 'science' || /^science\s+(advances|translational medicine|immunology|signaling)/.test(name) || /^sci\.?\s+(adv|transl)/.test(name)) return '《科学》顶刊';
+    if (name === 'cell' || /^cell\s+(metabolism|host\s*&?\s*microbe|stem cell|reports|systems|genomics)/.test(name)) return '《细胞》顶刊';
+    if (name.indexOf('new england journal of medicine') !== -1 || name === 'n engl j med' || name === 'nejm') return '《新英格兰医学》顶刊';
     if (name === 'jama' || /^jama\s+/.test(name)) return 'JAMA 顶刊';
     if (name === 'bmj' || name.indexOf('british medical journal') !== -1) return 'BMJ 顶刊';
     if (name === 'pnas' || name.indexOf('proceedings of the national academy of sciences') !== -1) return 'PNAS 顶刊';
     return '';
+  }
+
+  var JOURNAL_ZH_MAP = [
+    { re: /^nature$/i, zh: '《自然》' },
+    { re: /^nature communications$/i, zh: '《自然·通讯》' },
+    { re: /^nature medicine$/i, zh: '《自然·医学》' },
+    { re: /^nature microbiology$/i, zh: '《自然·微生物学》' },
+    { re: /^nature metabolism$/i, zh: '《自然·代谢》' },
+    { re: /^nature genetics$/i, zh: '《自然·遗传学》' },
+    { re: /^nature biotechnology$/i, zh: '《自然·生物技术》' },
+    { re: /^nature food$/i, zh: '《自然·食品》' },
+    { re: /^nature immunology$/i, zh: '《自然·免疫学》' },
+    { re: /^nature aging$/i, zh: '《自然·衰老》' },
+    { re: /^nature reviews\s+/i, zh: '《自然·综述》' },
+    { re: /^(the\s+)?lancet$/i, zh: '《柳叶刀》' },
+    { re: /^(the\s+)?lancet infectious diseases$/i, zh: '《柳叶刀·传染病》' },
+    { re: /^(the\s+)?lancet public health$/i, zh: '《柳叶刀·公共卫生》' },
+    { re: /^(the\s+)?lancet planetary health$/i, zh: '《柳叶刀·星球健康》' },
+    { re: /^(the\s+)?lancet oncology$/i, zh: '《柳叶刀·肿瘤学》' },
+    { re: /^(the\s+)?lancet diabetes/i, zh: '《柳叶刀·糖尿病与内分泌》' },
+    { re: /^(the\s+)?lancet global health$/i, zh: '《柳叶刀·全球健康》' },
+    { re: /^science$/i, zh: '《科学》' },
+    { re: /^science advances$/i, zh: '《科学·进展》' },
+    { re: /^science translational medicine$/i, zh: '《科学·转化医学》' },
+    { re: /^science immunology$/i, zh: '《科学·免疫学》' },
+    { re: /^cell$/i, zh: '《细胞》' },
+    { re: /^cell metabolism$/i, zh: '《细胞·代谢》' },
+    { re: /^cell host\s*(&|and)\s*microbe$/i, zh: '《细胞·宿主与微生物》' },
+    { re: /^cell stem cell$/i, zh: '《细胞·干细胞》' },
+    { re: /^cell reports$/i, zh: '《细胞·报告》' },
+    { re: /^(the\s+)?new england journal of medicine$|^n engl j med$|^nejm$/i, zh: '《新英格兰医学杂志》' },
+    { re: /^proceedings of the national academy of sciences|^pnas$/i, zh: '《美国科学院院刊》' },
+    { re: /^jama$/i, zh: '《美国医学会杂志》' },
+    { re: /^bmj$|^british medical journal$/i, zh: '《英国医学杂志》' }
+  ];
+
+  function formatJournalDisplay(journalName) {
+    var clean = String(journalName || '').trim();
+    if (!clean) return '';
+    for (var i = 0; i < JOURNAL_ZH_MAP.length; i++) {
+      if (JOURNAL_ZH_MAP[i].re.test(clean)) {
+        return JOURNAL_ZH_MAP[i].zh + '（' + clean + '）';
+      }
+    }
+    return clean;
+  }
+
+  function normalizeFriendlyError(err) {
+    var msg = String((err && err.message) || '');
+    if (/failed to fetch|networkerror|load failed|cors/i.test(msg)) {
+      return '连接超时或网络波动，已自动展示其余数据库结果';
+    }
+    if (/http 429/i.test(msg) || /限流/.test(msg)) {
+      return '请求较频繁暂时限流，稍后重试或填入免费密钥即可';
+    }
+    return msg || '暂时无法连接，已自动展示其余数据库结果';
   }
 
   function normalizeDOI(doi) {
@@ -812,7 +868,7 @@
           throw err;
         }
         sourceStats[key].ok = false;
-        sourceStats[key].error = (err && err.message) || '请求失败';
+        sourceStats[key].error = normalizeFriendlyError(err);
       }
     }
 
@@ -837,6 +893,7 @@
     DISCIPLINE_FIELD_MAP: DISCIPLINE_FIELD_MAP,
     JOURNAL_PRESETS: JOURNAL_PRESETS,
     getTopJournalTag: getTopJournalTag,
+    formatJournalDisplay: formatJournalDisplay,
     normalizeDOI: normalizeDOI,
     reconstructOpenAlexAbstract: reconstructOpenAlexAbstract,
     parseOpenAlexWork: parseOpenAlexWork,

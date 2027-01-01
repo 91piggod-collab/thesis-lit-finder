@@ -870,11 +870,53 @@ a:focus-visible {
 }
 
 .paper-title-en-sub {
-  font-size: 12.8px;
+  font-size: 12.2px;
   font-weight: 400;
   line-height: 1.4;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   margin: 0 0 6px;
+}
+
+.gist-translating {
+  color: var(--text-muted);
+}
+
+.abstract-panel {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: #f8fafc;
+  border: 1px solid var(--border);
+}
+
+.abstract-zh-main {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.72;
+  color: var(--text);
+}
+
+.abstract-en-ref {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-strong);
+  font-size: 12.4px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.abstract-en-ref.standalone {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.abstract-reader-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 9px;
 }
 
 .title-translating {
