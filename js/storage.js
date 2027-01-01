@@ -21,7 +21,8 @@
   var DEFAULT_SETTINGS = {
     openalexApiKey: '',
     defaultDisciplineScope: 'all',
-    defaultCitationFormat: 'gbt'
+    defaultCitationFormat: 'gbt',
+    autoTranslateTitles: true
   };
 
   function readJSON(key, fallback) {

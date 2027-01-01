@@ -26,6 +26,11 @@
     expandedAbstracts: new Set(),
     translatedAbstracts: new Map(), // paperId -> zh text
     translatingIds: new Set(),
+    translatedTitles: new Map(), // paperId -> zh title
+    translatedGists: new Map(), // paperId -> zh gist
+    translatingGistIds: new Set(),
+    trAbort: null,
+    autoTranslateTitles: true,
 
     // 文献库视图状态
     libFolder: 'all',
@@ -141,6 +146,7 @@
     el.yearFromInput = $('yearFromInput');
     el.yearToInput = $('yearToInput');
     el.langFilter = $('langFilter');
+    el.autoTranslateTitles = $('autoTranslateTitles');
     el.oaOnly = $('oaOnly');
     el.sortSelect = $('sortSelect');
 
@@ -371,9 +377,125 @@
     return key;
   }
 
+  function getHighlightTerms() {
+    var raw = [];
+    var pushTokens = function (s) {
+      if (!s) return;
+      String(s)
+        .split(/[\s,，;；、"'()（）]+/)
+        .forEach(function (tok) {
+          var t = tok.trim();
+          if (t.length >= 2 && !/^(and|or|not|the|for|with|from|into)$/i.test(t)) {
+            raw.push(t);
+          }
+        });
+    };
+    pushTokens(state.rawQuery);
+    pushTokens(state.enQuery);
+    if (Array.isArray(state.matchedPairs)) {
+      state.matchedPairs.forEach(function (p) {
+        pushTokens(p.zh);
+        pushTokens(p.en);
+      });
+    }
+    var uniq = Array.from(new Set(raw.map(function (t) { return t; })));
+    uniq.sort(function (a, b) { return b.length - a.length; });
+    return uniq.slice(0, 12);
+  }
+
+  function highlightText(text, terms) {
+    var str = String(text === null || text === undefined ? '' : text);
+    if (!terms || terms.length === 0 || !str) return escapeHtml(str);
+    var escapedTerms = terms.map(function (t) {
+      return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    });
+    var re = new RegExp('(' + escapedTerms.join('|') + ')', 'gi');
+    var parts = str.split(re);
+    return parts
+      .map(function (part, i) {
+        return i % 2 === 1 ? '<mark class="hl">' + escapeHtml(part) + '</mark>' : escapeHtml(part);
+      })
+      .join('');
+  }
+
+  function buildTitleBlockHtml(paper, hlTerms) {
+    var isZh = paper.language === 'zh' || Glossary.hasChinese(paper.title);
+    var zhTitle = '';
+    if (!isZh && state.autoTranslateTitles) {
+      zhTitle = state.translatedTitles.get(paper.id) || Glossary.getCachedTranslation(paper.title);
+      if (zhTitle) state.translatedTitles.set(paper.id, zhTitle);
+    }
+
+    var titleHtml = '';
+    if (!isZh && state.autoTranslateTitles && zhTitle) {
+      titleHtml =
+        '<h3 class="paper-title paper-title-zh">' +
+        (paper.url
+          ? '<a href="' + escapeHtml(paper.url) + '" target="_blank" rel="noopener noreferrer">' + highlightText(zhTitle, hlTerms) + '</a>'
+          : highlightText(zhTitle, hlTerms)) +
+        '</h3>' +
+        '<div class="paper-title-en-sub">' +
+        highlightText(paper.title, hlTerms) +
+        '</div>';
+    } else if (!isZh && state.autoTranslateTitles) {
+      titleHtml =
+        '<h3 class="paper-title">' +
+        (paper.url
+          ? '<a href="' + escapeHtml(paper.url) + '" target="_blank" rel="noopener noreferrer">' + highlightText(paper.title, hlTerms) + '</a>'
+          : highlightText(paper.title, hlTerms)) +
+        '</h3>' +
+        '<div class="title-translating">正在生成中文标题…</div>';
+    } else {
+      titleHtml =
+        '<h3 class="paper-title">' +
+        (paper.url
+          ? '<a href="' + escapeHtml(paper.url) + '" target="_blank" rel="noopener noreferrer">' + highlightText(paper.title, hlTerms) + '</a>'
+          : highlightText(paper.title, hlTerms)) +
+        '</h3>';
+    }
+    return '<div class="paper-title-slot">' + titleHtml + '</div>';
+  }
+
+  function buildGistBlockHtml(paper, gist, hlTerms) {
+    if (!gist || !gist.keySentence) return '';
+    var textToShow = gist.keySentence;
+    var showTrBtn = false;
+
+    if (!gist.keySentenceIsZh) {
+      var zhGist = state.translatedGists.get(paper.id) || Glossary.getCachedTranslation(gist.keySentence);
+      if (zhGist && state.autoTranslateTitles) {
+        state.translatedGists.set(paper.id, zhGist);
+        textToShow = zhGist;
+      } else {
+        showTrBtn = true;
+      }
+    }
+
+    var isTranslating = state.translatingGistIds.has(paper.id);
+    var btnHtml = showTrBtn
+      ? '<button type="button" class="text-link gist-tr-btn" data-action="translate-gist" data-id="' +
+        escapeHtml(paper.id) +
+        '"' +
+        (isTranslating ? ' disabled' : '') +
+        '>' +
+        (isTranslating ? '翻译中…' : '译中') +
+        '</button>'
+      : '';
+
+    return (
+      '<div class="gist-bar" data-gist-slot="1">' +
+      '<strong>核心要点：</strong>' +
+      '<span>' + highlightText(textToShow, hlTerms) + '</span>' +
+      btnHtml +
+      '</div>'
+    );
+  }
+
   function renderPaperCard(paper, idx, inLibrary) {
     var saved = inLibrary ? true : Storage.isSaved(paper.id);
     var sources = Array.isArray(paper.sources) && paper.sources.length ? paper.sources : [paper.source];
+    var gist = Glossary.analyzePaperGist(paper);
+    var hlTerms = inLibrary ? [] : getHighlightTerms();
 
     var badgesHtml = sources
       .map(function (s) {
@@ -384,6 +506,15 @@
     var topTag = APIs.getTopJournalTag ? APIs.getTopJournalTag(paper.journal) : '';
     if (topTag) {
       badgesHtml += '<span class="badge badge-top">★ ' + escapeHtml(topTag) + '</span>';
+    }
+
+    if (gist.studyTypes && gist.studyTypes.length) {
+      gist.studyTypes.forEach(function (st) {
+        badgesHtml += '<span class="badge badge-type">' + escapeHtml(st) + '</span>';
+      });
+    }
+    if (gist.subjectTag) {
+      badgesHtml += '<span class="badge badge-subject">' + escapeHtml(gist.subjectTag) + '</span>';
     }
 
     badgesHtml +=
@@ -542,9 +673,8 @@
         : '') +
       '</div>';
 
-    var titleHtml = paper.url
-      ? '<a href="' + escapeHtml(paper.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(paper.title) + '</a>'
-      : escapeHtml(paper.title);
+    var titleBlockHtml = buildTitleBlockHtml(paper, hlTerms);
+    var gistBlockHtml = buildGistBlockHtml(paper, gist, hlTerms);
 
     return (
       '<article class="card paper-card" data-paper-id="' +
@@ -553,9 +683,8 @@
       '<div class="paper-badges">' +
       badgesHtml +
       '</div>' +
-      '<h3 class="paper-title">' +
-      titleHtml +
-      '</h3>' +
+      titleBlockHtml +
+      gistBlockHtml +
       '<div class="paper-authors">' +
       escapeHtml(authorsStr) +
       '</div>' +
@@ -567,6 +696,162 @@
       actionsHtml +
       '</article>'
     );
+  }
+
+  function patchPaperCardsInDOM(paperIds) {
+    if (!paperIds || paperIds.length === 0) return;
+    var rootNode = state.view === 'library' ? el.libraryResults : el.resultsContainer;
+    var hlTerms = state.view === 'library' ? [] : getHighlightTerms();
+    var idSet = new Set(paperIds);
+    var cards = rootNode.querySelectorAll('.paper-card[data-paper-id]');
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      var pid = card.dataset.paperId;
+      if (!idSet.has(pid)) continue;
+      var paper = findPaperById(pid);
+      if (!paper) continue;
+      var titleSlot = card.querySelector('.paper-title-slot');
+      if (titleSlot) {
+        titleSlot.outerHTML = buildTitleBlockHtml(paper, hlTerms);
+      }
+      var gistSlot = card.querySelector('.gist-bar');
+      if (gistSlot) {
+        var gist = Glossary.analyzePaperGist(paper);
+        gistSlot.outerHTML = buildGistBlockHtml(paper, gist, hlTerms);
+      }
+    }
+  }
+
+  function clearPendingTitleHints(paperIds) {
+    if (!paperIds || paperIds.length === 0) return;
+    var rootNode = state.view === 'library' ? el.libraryResults : el.resultsContainer;
+    var idSet = new Set(paperIds);
+    var cards = rootNode.querySelectorAll('.paper-card[data-paper-id]');
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      if (!idSet.has(card.dataset.paperId)) continue;
+      var hint = card.querySelector('.title-translating');
+      if (hint) hint.parentNode.removeChild(hint);
+    }
+  }
+
+  async function runProgressiveTranslations(papers, externalSignal) {
+    if (!state.autoTranslateTitles || !Array.isArray(papers) || papers.length === 0) return;
+    if (state.trAbort) state.trAbort.abort();
+    state.trAbort = new AbortController();
+    var signal = state.trAbort.signal;
+    if (externalSignal) {
+      if (externalSignal.aborted) return;
+      externalSignal.addEventListener(
+        'abort',
+        function () {
+          if (state.trAbort) state.trAbort.abort();
+        },
+        { once: true }
+      );
+    }
+
+    // Pass 1: 标题自动译中（前 20 篇，每批 4 篇渐进更新）
+    var titleTargets = [];
+    for (var i = 0; i < papers.length && titleTargets.length < 20; i++) {
+      var p = papers[i];
+      if (!p || p.language === 'zh' || Glossary.hasChinese(p.title)) continue;
+      var cached = state.translatedTitles.get(p.id) || Glossary.getCachedTranslation(p.title);
+      if (cached) {
+        state.translatedTitles.set(p.id, cached);
+        continue;
+      }
+      titleTargets.push(p);
+    }
+
+    for (var offset = 0; offset < titleTargets.length; offset += 4) {
+      if (signal.aborted) return;
+      var chunk = titleTargets.slice(offset, offset + 4);
+      var chunkTitles = chunk.map(function (c) {
+        return c.title;
+      });
+      var trMap = await Glossary.translateBatchEnToZh(chunkTitles, signal);
+      if (signal.aborted) return;
+      var updatedIds = [];
+      var failedIds = [];
+      for (var k = 0; k < chunk.length; k++) {
+        var cp = chunk[k];
+        var key = String(cp.title || '').replace(/\s+/g, ' ').trim();
+        var zh = trMap.get(key);
+        if (zh) {
+          state.translatedTitles.set(cp.id, zh);
+          updatedIds.push(cp.id);
+        } else {
+          failedIds.push(cp.id);
+        }
+      }
+      patchPaperCardsInDOM(updatedIds);
+      clearPendingTitleHints(failedIds);
+    }
+
+    // 清除超出前 20 篇未自动翻译的提示文案
+    var restIds = [];
+    for (var r = 0; r < papers.length; r++) {
+      var rp = papers[r];
+      if (rp && !state.translatedTitles.has(rp.id)) restIds.push(rp.id);
+    }
+    clearPendingTitleHints(restIds);
+
+    // Pass 2: 前 6 篇英文核心要点自动译中
+    var gistTargets = [];
+    for (var g = 0; g < papers.length && gistTargets.length < 6; g++) {
+      var gp = papers[g];
+      if (!gp) continue;
+      var info = Glossary.analyzePaperGist(gp);
+      if (!info.keySentence || info.keySentenceIsZh) continue;
+      var cachedG = state.translatedGists.get(gp.id) || Glossary.getCachedTranslation(info.keySentence);
+      if (cachedG) {
+        state.translatedGists.set(gp.id, cachedG);
+        continue;
+      }
+      gistTargets.push({ paper: gp, sentence: info.keySentence });
+    }
+
+    if (gistTargets.length > 0 && !signal.aborted) {
+      var gMap = await Glossary.translateBatchEnToZh(
+        gistTargets.map(function (item) {
+          return item.sentence;
+        }),
+        signal
+      );
+      if (signal.aborted) return;
+      var gUpdated = [];
+      for (var m = 0; m < gistTargets.length; m++) {
+        var gKey = String(gistTargets[m].sentence || '').replace(/\s+/g, ' ').trim();
+        var gZh = gMap.get(gKey);
+        if (gZh) {
+          state.translatedGists.set(gistTargets[m].paper.id, gZh);
+          gUpdated.push(gistTargets[m].paper.id);
+        }
+      }
+      patchPaperCardsInDOM(gUpdated);
+    }
+  }
+
+  async function handleTranslateGist(paperId) {
+    var paper = findPaperById(paperId);
+    if (!paper) return;
+    var gist = Glossary.analyzePaperGist(paper);
+    if (!gist.keySentence || gist.keySentenceIsZh) return;
+
+    state.translatingGistIds.add(paperId);
+    patchPaperCardsInDOM([paperId]);
+    try {
+      var zh = await Glossary.translateTextEnToZh(gist.keySentence);
+      if (zh) {
+        state.translatedGists.set(paperId, zh);
+      }
+    } catch (err) {
+      showToast((err && err.message) || '要点翻译失败', true);
+    } finally {
+      state.translatingGistIds.delete(paperId);
+      patchPaperCardsInDOM([paperId]);
+    }
   }
 
   function renderResults() {
@@ -750,6 +1035,7 @@
         state.loading = false;
         el.searchSubmitBtn.disabled = false;
         renderResults();
+        runProgressiveTranslations(state.results, signal);
       }
     }
   }
@@ -866,6 +1152,7 @@
         return renderPaperCard(p, i, true);
       })
       .join('');
+    runProgressiveTranslations(papers, null);
   }
 
   // ==================== 弹窗 ====================
@@ -971,6 +1258,8 @@
       else renderLibrary();
     } else if (action === 'translate-abstract') {
       handleTranslateAbstract(id);
+    } else if (action === 'translate-gist') {
+      handleTranslateGist(id);
     } else if (action === 'toggle-save') {
       if (Storage.isSaved(id)) {
         Storage.removePaper(id);
@@ -1099,6 +1388,19 @@
         renderExternalLinks();
       }
       if (state.rawQuery) runSearch({ append: false, skipAnalyze: true });
+    });
+
+    el.autoTranslateTitles.addEventListener('change', function () {
+      state.autoTranslateTitles = el.autoTranslateTitles.checked;
+      Storage.saveSettings({ autoTranslateTitles: state.autoTranslateTitles });
+      if (state.view === 'search') {
+        renderResults();
+        if (state.autoTranslateTitles && state.results.length > 0) {
+          runProgressiveTranslations(state.results, null);
+        }
+      } else {
+        renderLibrary();
+      }
     });
 
     // 筛选条件变化 -> 有词时自动重搜
@@ -1381,6 +1683,8 @@
     cacheElements();
     var settings = Storage.getSettings();
     el.disciplineScope.value = settings.defaultDisciplineScope || 'all';
+    state.autoTranslateTitles = settings.autoTranslateTitles !== false;
+    el.autoTranslateTitles.checked = state.autoTranslateTitles;
     updateLibraryBadge();
     renderExternalLinks();
     bindEvents();

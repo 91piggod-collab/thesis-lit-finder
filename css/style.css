@@ -849,6 +849,68 @@ a:focus-visible {
   font-weight: 600;
 }
 
+.badge-type {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #3730a3;
+}
+
+.badge-subject {
+  background: #f0fdfa;
+  border-color: #99f6e4;
+  color: #115e59;
+}
+
+.paper-title-zh {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.45;
+  color: var(--text);
+  margin: 0 0 3px;
+}
+
+.paper-title-en-sub {
+  font-size: 12.8px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  margin: 0 0 6px;
+}
+
+.title-translating {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: -2px 0 6px;
+}
+
+.gist-bar {
+  margin: 7px 0 8px;
+  padding: 6px 10px;
+  background: #f4f8f7;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  font-size: 12.8px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.gist-bar strong {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.gist-bar .gist-tr-btn {
+  margin-left: 6px;
+  font-size: 12px;
+}
+
+mark.hl {
+  background: #fef08a;
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+
 .paper-title {
   margin: 0 0 6px;
   font-size: 16px;
