@@ -658,7 +658,7 @@
 
   function analyzePaperGist(paper) {
     var title = String((paper && paper.title) || '');
-    var abs = String((paper && paper.abstract) || '');
+    var abs = String((paper && paper.abstract) || '').replace(/<\/?正>|〈正〉|&lt;\/?正&gt;/g, '');
     var combined = title + ' ' + abs;
 
     var studyTypes = [];

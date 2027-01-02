@@ -153,6 +153,8 @@
       .replace(/&amp;/g, '&')
       .replace(/&quot;/g, '"')
       .replace(/&#39;/g, "'")
+      .replace(/<\/?正>|〈正〉/g, '')
+      .replace(/^\s*【[^】]{1,12}】\s*/, '')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -197,7 +199,9 @@
         return p[1];
       })
       .join(' ')
+      .replace(/<\/?正>|〈正〉|&lt;\/?正&gt;/g, '')
       .replace(/\s+/g, ' ')
+      .replace(/([\u4e00-\u9fff，。；：、！？（）])\s+(?=[\u4e00-\u9fff，。；：、！？（）])/g, '$1')
       .trim();
   }
 

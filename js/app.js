@@ -154,6 +154,13 @@
     el.yearToInput = $('yearToInput');
     el.langFilter = $('langFilter');
     el.autoTranslateTitles = $('autoTranslateTitles');
+    el.demoChipsRow = $('demoChipsRow');
+    el.toggleBilingualDetail = $('toggleBilingualDetail');
+    el.bilingualDetail = $('bilingualDetail');
+    el.toggleMoreFilters = $('toggleMoreFilters');
+    el.moreFilters = $('moreFilters');
+    el.moreFiltersBadge = $('moreFiltersBadge');
+    el.backToTop = $('backToTop');
     el.oaOnly = $('oaOnly');
     el.sortSelect = $('sortSelect');
 
@@ -374,6 +381,38 @@
         .join('');
     } else {
       el.sourceWarnings.innerHTML = '';
+    }
+  }
+
+  function updateMoreFiltersBadge() {
+    var n = 0;
+    if (el.langFilter.value !== 'all') n++;
+    if (el.oaOnly.checked) n++;
+    if (!el.srcOpenAlex.checked) n++;
+    if (!el.srcPubMed.checked) n++;
+    if (!el.srcCrossref.checked) n++;
+    el.moreFiltersBadge.textContent = String(n);
+    el.moreFiltersBadge.classList.toggle('hidden', n === 0);
+  }
+
+  function normUrl(u) {
+    return String(u || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/\/+$/, '');
+  }
+
+  function patchSaveButton(paperId) {
+    var saved = Storage.isSaved(paperId);
+    var cards = el.resultsContainer.querySelectorAll('.paper-card[data-paper-id]');
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].dataset.paperId !== paperId) continue;
+      var btn = cards[i].querySelector('[data-action="toggle-save"]');
+      if (btn) {
+        btn.className = 'btn btn-sm ' + (saved ? 'btn-saved' : 'btn-outline');
+        btn.textContent = saved ? '★ 已收藏' : '☆ 收藏';
+      }
     }
   }
 
@@ -615,11 +654,7 @@
     var isZhPaper = paper.language === 'zh' || Glossary.hasChinese(paper.title);
     var hasZhTitle = Boolean(state.translatedTitles.get(paper.id) || Glossary.getCachedTranslation(paper.title));
 
-    var badgesHtml = sources
-      .map(function (s) {
-        return '<span class="badge badge-' + escapeHtml(s) + '">' + sourceDisplayName(s) + '</span>';
-      })
-      .join('');
+    var badgesHtml = '';
 
     var topTag = APIs.getTopJournalTag ? APIs.getTopJournalTag(paper.journal) : '';
     if (topTag) {
@@ -635,10 +670,6 @@
       badgesHtml += '<span class="badge badge-subject">' + escapeHtml(gist.subjectTag) + '</span>';
     }
 
-    badgesHtml +=
-      '<span class="badge badge-lang">' +
-      (isZhPaper ? '中文论文' : (state.autoTranslateTitles && hasZhTitle ? '英文论文（已译）' : '英文论文')) +
-      '</span>';
 
     if (paper.isOA || paper.pdfUrl) {
       badgesHtml += '<span class="badge badge-oa">可免费读全文</span>';
@@ -669,6 +700,11 @@
     if (paper.pages) bibStr += (bibStr ? ' ' : '') + '第' + paper.pages + '页';
     if (bibStr) venueParts.push('<span>' + escapeHtml(bibStr) + '</span>');
     if (paper.doi) venueParts.push('<span class="paper-doi">DOI: ' + escapeHtml(paper.doi) + '</span>');
+    venueParts.push(
+      '<span class="paper-source">来源：' +
+        escapeHtml(sources.map(sourceDisplayName).join(' · ')) +
+        '</span>'
+    );
 
     var absHtml = buildAbstractBlockHtml(paper);
 
@@ -745,7 +781,7 @@
           '">' +
           (saved ? '★ 已收藏' : '☆ 收藏') +
           '</button>'
-        : '<button type="button" class="btn btn-sm btn-danger-ghost" data-action="remove-lib" data-id="' +
+        : '<button type="button" class="btn btn-sm btn-danger-outline" data-action="remove-lib" data-id="' +
           escapeHtml(paper.id) +
           '">移出文献库</button>') +
       '<button type="button" class="btn btn-sm btn-outline" data-action="copy-gbt" data-id="' +
@@ -757,10 +793,12 @@
       (paper.pdfUrl
         ? '<a class="btn btn-sm btn-outline" href="' +
           escapeHtml(paper.pdfUrl) +
-          '" target="_blank" rel="noopener noreferrer">免费读 PDF ↗</a>'
+          '" target="_blank" rel="noopener noreferrer">' +
+          (/\.pdf(\?|#|$)/i.test(paper.pdfUrl) ? '免费读 PDF ↗' : '免费读全文 ↗') +
+          '</a>'
         : '') +
-      (paper.url
-        ? '<a class="btn btn-sm btn-ghost" href="' +
+      (paper.url && normUrl(paper.url) !== normUrl(paper.pdfUrl)
+        ? '<a class="btn btn-sm btn-outline" href="' +
           escapeHtml(paper.url) +
           '" target="_blank" rel="noopener noreferrer">原文链接 ↗</a>'
         : '') +
@@ -965,6 +1003,9 @@
   function attachLazyObserver(papers) {
     disconnectLazyObserver();
     if (!state.autoTranslateTitles || typeof IntersectionObserver === 'undefined') return;
+    if (!state.trAbort || state.trAbort.signal.aborted) {
+      state.trAbort = new AbortController();
+    }
     var rootNode = state.view === 'library' ? el.libraryResults : el.resultsContainer;
     var cards = rootNode.querySelectorAll('.paper-card[data-paper-id]');
     if (!cards.length) return;
@@ -1092,6 +1133,7 @@
 
   function renderResults() {
     renderSourceStats();
+    el.demoChipsRow.classList.toggle('hidden', Boolean(state.rawQuery));
     if (!state.rawQuery && state.results.length === 0 && !state.loading) {
       el.searchMetaBar.classList.add('hidden');
       el.loadMoreWrap.classList.add('hidden');
@@ -1118,18 +1160,31 @@
       return;
     }
 
-    var queryShow = state.enQuery && state.hasChinese && state.searchMode !== 'raw'
-      ? '「' + state.rawQuery + '」/「' + state.enQuery + '」'
-      : '「' + state.rawQuery + '」';
+    var srcParts = [];
+    var shortNames = { openalex: 'OpenAlex', pubmed: 'PubMed', crossref: 'Crossref' };
+    if (state.sourceStats) {
+      ['openalex', 'pubmed', 'crossref'].forEach(function (k) {
+        var st = state.sourceStats[k];
+        if (st && st.enabled && st.ok) srcParts.push(shortNames[k] + ' ' + st.count);
+      });
+    }
 
     el.searchSummary.innerHTML =
-      '共合并去重显示 <strong>' + state.results.length + '</strong> 篇相关文献（检索词：' + escapeHtml(queryShow) + '）';
+      '找到 <strong>' +
+      state.results.length +
+      '</strong> 篇相关文献' +
+      (srcParts.length ? '<span class="summary-sources">（' + escapeHtml(srcParts.join(' · ')) + '）</span>' : '');
 
     el.resultsContainer.innerHTML = state.results
       .map(function (p, i) {
         return renderPaperCard(p, i, false);
       })
       .join('');
+
+    // 重新渲染后重新挂载滚动翻译，避免收藏/切换视图后下方卡片不再自动译中
+    if (state.autoTranslateTitles && !state.loading) {
+      attachLazyObserver(state.results);
+    }
 
     if (state.hasMore) {
       el.loadMoreWrap.classList.remove('hidden');
@@ -1200,12 +1255,12 @@
             return p.en;
           })
           .join(' ');
-        renderBilingualBar('正在补全英文检索词…');
+        renderBilingualBar('正在转换英文词…');
       } else {
         state.matchedPairs = [];
         state.enQuery = raw;
         state.booleanEn = raw;
-        renderBilingualBar('英文检索词已就绪');
+        renderBilingualBar('已就绪');
       }
       renderExternalLinks();
       renderResults();
@@ -1219,8 +1274,8 @@
           state.booleanEn = analysis.booleanEn;
           renderBilingualBar(
             analysis.translatedEn
-              ? '已自动匹配/翻译，可微调英文词后重搜'
-              : '未获取在线翻译，可手动填写英文词'
+              ? '已自动转换为英文词'
+              : '未取得在线翻译，可点「调整英文词」手动填写'
           );
           renderExternalLinks();
         } catch (err) {
@@ -1229,7 +1284,7 @@
       }
     } else if (skipAnalyze) {
       state.enQuery = (el.enQueryInput.value || '').trim();
-      renderBilingualBar('已按你修改的英文词检索');
+      renderBilingualBar('已按当前英文词检索');
       renderExternalLinks();
       renderResults();
     }
@@ -1511,7 +1566,7 @@
         showToast('已收藏到「待精读」分组');
       }
       updateLibraryBadge();
-      renderResults();
+      patchSaveButton(id);
     } else if (action === 'remove-lib') {
       Storage.removePaper(id);
       showToast('已移出文献库');
@@ -1536,6 +1591,52 @@
       switchView('library');
     });
     el.openSettingsBtn.addEventListener('click', openSettingsModal);
+
+    // 中英联动条：默认折叠英文词编辑区
+    el.toggleBilingualDetail.addEventListener('click', function () {
+      var open = !el.bilingualDetail.classList.toggle('hidden');
+      el.toggleBilingualDetail.setAttribute('aria-expanded', open ? 'true' : 'false');
+      el.toggleBilingualDetail.textContent = open ? '收起 ▴' : '调整英文词 ▾';
+    });
+
+    // 更多筛选（数据源 / 语言 / 免费全文）
+    el.toggleMoreFilters.addEventListener('click', function () {
+      var open = !el.moreFilters.classList.toggle('hidden');
+      el.toggleMoreFilters.setAttribute('aria-expanded', open ? 'true' : 'false');
+      el.toggleMoreFilters.querySelector('.more-label').textContent = open ? '收起筛选 ▴' : '更多筛选 ▾';
+    });
+    [el.langFilter, el.oaOnly, el.srcOpenAlex, el.srcPubMed, el.srcCrossref].forEach(function (node) {
+      node.addEventListener('change', updateMoreFiltersBadge);
+    });
+
+    // 回到顶部
+    var scrollTicking = false;
+    window.addEventListener(
+      'scroll',
+      function () {
+        if (scrollTicking) return;
+        scrollTicking = true;
+        requestAnimationFrame(function () {
+          el.backToTop.classList.toggle('hidden', window.scrollY < 700);
+          scrollTicking = false;
+        });
+      },
+      { passive: true }
+    );
+    el.backToTop.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // 按 / 快速聚焦搜索框
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      var tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      e.preventDefault();
+      if (state.view !== 'search') switchView('search');
+      el.searchInput.focus();
+      el.searchInput.select();
+    });
 
     // 搜索表单
     el.searchForm.addEventListener('submit', function (e) {
@@ -1582,6 +1683,7 @@
       state.matchedPairs = [];
       renderBilingualBar('');
       renderExternalLinks();
+      el.demoChipsRow.classList.remove('hidden');
       el.searchInput.focus();
     });
 
@@ -1927,6 +2029,7 @@
     el.disciplineScope.value = settings.defaultDisciplineScope || 'all';
     state.autoTranslateTitles = settings.autoTranslateTitles !== false;
     el.autoTranslateTitles.checked = state.autoTranslateTitles;
+    updateMoreFiltersBadge();
     updateLibraryBadge();
     renderExternalLinks();
     bindEvents();
